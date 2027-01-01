@@ -49,6 +49,20 @@ final class CoverageSummaryTest extends Fixtures
         self::assertFalse($result['preview']);
     }
 
+    public function testAppMeasuredInsideNextcloudIsReportedByItsOwnPaths(): void
+    {
+        $this->file('html/Service/Test.php.html', '<html>Test</html>');
+        $expected = CoverageSummary::build($this->report(), $this->meta(), "$this->dir/html");
+
+        $report = $this->report();
+        foreach ($report['coverage']['files'] as &$file) {
+            $file['normalized_path'] = 'apps/libresign/' . $file['normalized_path'];
+        }
+        unset($file);
+
+        self::assertSame($expected, CoverageSummary::build($report, $this->meta(), "$this->dir/html"));
+    }
+
     public function testRejectsProductionWithoutMatchingMainProvenance(): void
     {
         foreach ([
@@ -67,7 +81,8 @@ final class CoverageSummaryTest extends Fixtures
 
     public function testRejectsMalformedAndTraversalPaths(): void
     {
-        foreach (['../../etc/passwd.php', 'lib/../Private.php', 'lib//Broken.php', 'lib\\Admin.php', 'src/Other.php'] as $path) {
+        foreach (['../../etc/passwd.php', 'lib/../Private.php', 'lib//Broken.php', 'lib\\Admin.php', 'src/Other.php',
+            'apps/libresign/lib/../Private.php', 'apps/libresign/src/Other.php', 'apps/other/lib/Test.php'] as $path) {
             $report = $this->report();
             $report['coverage']['files'][0]['normalized_path'] = $path;
             try {
