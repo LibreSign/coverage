@@ -55,7 +55,9 @@ final class CoverageSummary
             if (!is_array($file) || !is_string($file['normalized_path'] ?? null)) {
                 throw new RuntimeException('Invalid coverage file entry');
             }
-            $normalized = $file['normalized_path'];
+            // LibreSign's CI measures the app inside a Nextcloud checkout, so
+            // Octocov reports apps/libresign/lib/... instead of lib/...
+            $normalized = preg_replace('~^apps/libresign/(?=lib/)~', '', $file['normalized_path']);
             $parts = explode('/', $normalized);
             if (count($parts) < 2 || $parts[0] !== 'lib' || !str_ends_with($normalized, '.php')
                 || str_contains($normalized, '\\') ||
